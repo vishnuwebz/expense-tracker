@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ES6 Expense Tracker</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 700px; margin: 20px auto; }
+    h1 { text-align: center; }
+    .card { border: 1px solid #ccc; padding: 15px; margin-bottom: 15px; border-radius: 6px; }
+    .flex { display: flex; gap: 10px; margin-bottom: 10px; }
+    input, select { padding: 5px; }
+    button { padding: 6px 12px; cursor: pointer; }
+    ul { list-style: none; padding: 0; }
+    li { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #eee; }
+    .total { font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>ES6 Expense Tracker</h1>
+
+  <div class="card">
+    <h3>Add Expense</h3>
+    <div class="flex">
+      <input id="title" type="text" placeholder="Title (e.g. Coffee)" />
+      <input id="amount" type="number" placeholder="Amount" />
+      <select id="category">
+        <option value="Food">Food</option>
+        <option value="Travel">Travel</option>
+        <option value="Shopping">Shopping</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+    <button id="addBtn">Add</button>
+  </div>
+
+  <div class="card">
+    <h3>Summary</h3>
+    <p class="total" id="totalText"></p>
+    <p id="summaryText"></p>
+  </div>
+
+  <div class="card">
+    <h3>All Expenses</h3>
+    <ul id="list"></ul>
+  </div>
+
+  <script>
+    // =========================
+    // Topic: var, let, const
+    // =========================
+
+    // Avoid var in new code; using let/const instead. [web:2]
+    const expenses = []; // const reference, array content can change
+    let nextId = 1;      // let because id value will change
+
+    // Grabbing DOM elements
+    const titleInput = document.getElementById("title");
+    const amountInput = document.getElementById("amount");
+    const categorySelect = document.getElementById("category");
+    const addBtn = document.getElementById("addBtn");
+    const listEl = document.getElementById("list");
+    const totalText = document.getElementById("totalText");
+    const summaryText = document.getElementById("summaryText");
+
+    // =========================
+    // Topic: Default Parameters
+    // =========================
+
+    // Default category = "Other" if not provided.
+    // Topic comment: Default Parameters
+    const createExpense = (
+      title = "Untitled",
+      amount = 0,
+      category = "Other"
+    ) => ({
+      id: nextId++,
+      title,
+      amount,
+      category,
+      createdAt: new Date()
+    });
+
+    // =========================
+    // Topic: Arrow Functions
+    // =========================
+
+    // handleAdd is an arrow function. [web:3]
+    // Topic comment: Arrow Function
+    const handleAdd = () => {
+      const title = titleInput.value.trim();
+      const amount = Number(amountInput.value);
+      const category = categorySelect.value;
+
+      if (!title || !amount) {
+        alert("Please enter title and amount");
+        return;
+      }
+
+      const expense = createExpense(title, amount, category);
+      expenses.push(expense);
+      render();
+      titleInput.value = "";
+      amountInput.value = "";
+    };
+
+    addBtn.addEventListener("click", handleAdd);
+
+    // =========================
+    // Topic: Class & OOP
+    // =========================
+
+    // Topic comment: Class & OOP
+    class ExpenseFormatter {
+      constructor(currencySymbol = "₹") {
+        this.currencySymbol = currencySymbol;
+      }
+
+      formatAmount(amount) {
+        return `${this.currencySymbol}${amount.toFixed(2)}`;
+      }
+
+      // Using method to return a small description string
+      describe(expense) {
+        // topic: Template Literal + Object Destructuring
+        const { title, category, amount } = expense;
+        return `${title} (${category}) - ${this.formatAmount(amount)}`;
+      }
+    }
+
+    const formatter = new ExpenseFormatter("₹");
+
+    // =========================
+    // Topic: Template Literals
+    // =========================
+
+    // Topic comment: Template Literals
+    const buildSummaryText = (total, count) =>
+      `You have added ${count} expense(s). Total spent: ₹${total.toFixed(2)}.`;
+
+    // =========================
+    // Topic: for...of Loop
+    // =========================
+
+    // Topic comment: for...of Loop
+    const calculateTotal = (items) => {
+      let total = 0;
+      for (const item of items) {
+        total += item.amount;
+      }
+      return total;
+    };
+
+    // =========================
+    // Topic: Rest Parameters
+    // =========================
+
+    // Topic comment: Rest Parameters
+    const filterByCategories = (items, ...categories) =>
+      items.filter((item) => categories.includes(item.category));
+
+    // =========================
+    // Topic: Spread Operator
+    // =========================
+
+    // Topic comment: Spread Operator (copy & merge arrays)
+    const cloneAndSortByAmount = (items) => {
+      const copy = [...items]; // shallow copy using spread [web:7]
+      return copy.sort((a, b) => b.amount - a.amount);
+    };
+
+    // =========================
+    // Topic: Destructuring Assignment
+    // =========================
+
+    // Topic comment: Array Destructuring
+    const getTopTwoExpensesText = (items) => {
+      const sorted = cloneAndSortByAmount(items);
+      const [first, second] = sorted; // may be undefined if less items
+
+      // Topic comment: Object Destructuring with default
+      if (!first) return "No expenses yet.";
+      const { title: t1, amount: a1 } = first;
+
+      if (!second) {
+        return `Highest expense: ${t1} (₹${a1.toFixed(2)}).`;
+      }
+
+      const { title: t2, amount: a2 } = second;
+      return `Top 2 expenses: ${t1} (₹${a1.toFixed(2)}), ${t2} (₹${a2.toFixed(2)}).`;
+    };
+
+    // =========================
+    // Render function using all
+    // =========================
+
+    // Topic comment: Arrow Function + Template Literals + Destructuring
+    const render = () => {
+      listEl.innerHTML = "";
+
+      // Topic: for...of again for rendering
+      for (const expense of expenses) {
+        const li = document.createElement("li");
+
+        // Object destructuring
+        const { title, amount, category } = expense;
+
+        li.textContent = `${title} - ${formatter.formatAmount(
+          amount
+        )} [${category}]`;
+
+        listEl.appendChild(li);
+      }
+
+      const total = calculateTotal(expenses);
+      const count = expenses.length;
+      totalText.textContent = `Total: ${formatter.formatAmount(total)}`;
+      summaryText.textContent = buildSummaryText(total, count);
+
+      // Example: use rest + spread in some extra logic
+      const foodAndTravel = filterByCategories(expenses, "Food", "Travel");
+      const topText = getTopTwoExpensesText(foodAndTravel.length ? foodAndTravel : expenses);
+      // Add as title attribute to show on hover
+      summaryText.title = topText;
+    };
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>
